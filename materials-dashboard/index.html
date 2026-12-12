@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Материалы проектов</title>
-<meta name="claude:search" content="Общая библиотека материалов команды: сюда загружают файлы, указывают направление (отрасль), компанию и категорию. Галерея карточек группирует материалы по направлениям и компаниям, ниже — таблица с поиском, фильтрами и ссылками на открытие. Похоже на файловое хранилище или базу знаний консалтинговой команды.">
+<meta name="claude:search" content="Общая библиотека материалов команды: сюда загружают файлы, указывают направление (отрасль), компанию и категорию. Галерея карточек группирует материалы по направлениям и компаниям, ниже — таблица с поиском, фильтрами и ссылками на открытие. Вход по email и паролю, доступ только для участников команды. Похоже на файловое хранилище или базу знаний консалтинговой команды.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -84,13 +84,51 @@ td a{color:inherit;font-weight:600}
 .filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 12px;font-size:14px}
 .filt button{min-height:36px;padding:6px 12px;font-size:14px}
 td input{font-size:14px;min-height:36px;padding:6px 8px;width:100%;max-width:14em}
+[hidden]{display:none!important}
+.gate{min-height:100vh;background:var(--top);color:#fff;display:grid;place-items:center;padding:24px}
+.gate form,.gate .box{width:min(420px,100%);display:grid;gap:14px}
+.gate h1{font-size:clamp(32px,6vw,44px);color:#fff}
+.gate p{color:var(--lime);margin:0}
+.gate input{border-color:#2f6c5f;background:#00362e;color:#fff}
+.gate .link{background:none;color:var(--lime);padding:0;min-height:44px;text-decoration:underline;font-weight:500;justify-self:start}
+.hint.err,.gate .err{color:#ffc2b8}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;font-size:14px;color:var(--lime);margin-bottom:8px}
+.who button{min-height:36px;padding:6px 12px;font-size:14px;background:transparent;color:var(--lime);border:1px solid #2f6c5f}
+#team{margin-top:40px;padding-top:24px;border-top:2px solid var(--line)}
+#team h2{font-size:24px;margin-bottom:8px}
+#team form{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+#team form input[type=text]{flex:1 1 280px}
+#team label{color:var(--ink);display:flex;gap:6px;align-items:center;font-size:15px}
+#team label input{min-height:auto}
+#mList{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+#mList li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<section id="vAuth" class="gate" hidden>
+ <form id="authForm" novalidate>
+  <h1>Материалы проектов</h1>
+  <p id="authTitle">Вход</p>
+  <label>Рабочий email<input id="aEmail" type="email" autocomplete="email" required></label>
+  <label>Пароль (не короче 8 символов)<input id="aPass" type="password" autocomplete="current-password" minlength="8" required></label>
+  <button id="authGo" type="submit">Войти</button>
+  <button id="authSwitch" type="button" class="link">Нет аккаунта? Зарегистрироваться</button>
+  <p id="authMsg" class="hint" role="status"></p>
+ </form>
+</section>
+<section id="vNoAccess" class="gate" hidden>
+ <div class="box">
+  <h1>Нет доступа</h1>
+  <p>Вы вошли как <b data-me></b>, но этого адреса нет в списке команды. Попросите администратора добавить ваш email, затем обновите страницу.</p>
+  <button type="button" data-out>Выйти</button>
+ </div>
+</section>
+<div id="vApp" hidden>
 <header>
  <div class="wrap">
+  <div class="who"><span data-me></span><button type="button" data-out>Выйти</button></div>
   <h1>Материалы проектов</h1>
   <p>Отчёты, презентации, данные и шаблоны команды — в одном месте. Загрузите файл, подпишите клиента и категорию, и коллеги найдут его поиском.</p>
   <div class="hero">
@@ -104,11 +142,11 @@ td input{font-size:14px;min-height:36px;padding:6px 8px;width:100%;max-width:14e
     </div>
     <label>Комментарий (необязательно)<input id="fNote" placeholder="Финальная версия после встречи 10.12"></label>
     <div class="row">
-     <input type="file" id="pick" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.csv,.txt,.md,.json,.mp4,.webm">
+     <input type="file" id="pick" multiple>
      <button type="button" id="pickBtn">Выбрать файлы</button>
      <span class="hint">или перетащите их сюда</span>
     </div>
-    <p class="hint" id="hint">PDF, изображения, CSV, TXT, Markdown, JSON и видео, до 32 МБ. Word, Excel и PowerPoint сохраните в PDF или CSV перед загрузкой.</p>
+    <p class="hint" id="hint">Любые файлы до 50 МБ: Word, Excel, PowerPoint, PDF, изображения, архивы.</p>
     <div id="queue"></div>
    </form>
    <section class="stats" aria-label="Сводка">
@@ -143,55 +181,123 @@ td input{font-size:14px;min-height:36px;padding:6px 8px;width:100%;max-width:14e
    <option value="size">По размеру</option>
   </select>
  </div>
- <p id="status">Подключаюсь к хранилищу…</p>
+ <p id="status">Загружаю материалы…</p>
  <div id="filt" class="filt"></div>
  <div id="list"></div>
  <datalist id="clients"></datalist>
  <datalist id="sectors"></datalist>
+ <section id="team" hidden>
+  <h2>Команда</h2>
+  <p class="sub">Доступ есть только у адресов из этого списка. Добавьте коллег — после этого они смогут зарегистрироваться на странице со своим email.</p>
+  <form id="mForm" novalidate>
+   <input id="mEmail" type="text" inputmode="email" placeholder="email коллег через запятую" aria-label="Email коллег">
+   <label><input id="mAdmin" type="checkbox"> администратор</label>
+   <button type="submit">Добавить</button>
+  </form>
+  <p id="mMsg" class="sub" role="status"></p>
+  <ul id="mList"></ul>
+ </section>
 </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
+const SB_URL='https://cgigfcfvbqpubwegfdil.supabase.co';
+const SB_KEY='sb_publishable_QNUT2ca3w0U-NSPz8CciSA_fR468Czx';
+const BUCKET='materials',MAXB=50*1048576;
 const SECTORS=['Здравоохранение','Сельское хозяйство','Лёгкая промышленность','Финансы','Энергетика','Ритейл','Транспорт и логистика','Технологии','Госсектор'];
 const NOSEC='Без направления',NOCL='Без компании';
 const PAL=['#00463c','#ff6f59','#2f7d6d','#b5c94a','#4a7fb0','#c98a2b','#7a5cc0','#3d9e5b','#c04a7a','#5f6b66'];
 const CATS=['Отчёт','Презентация','Данные и аналитика','Договор','Шаблон','Исследование','Прочее'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const mb=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' МБ':Math.max(1,Math.round(b/1024))+' КБ';
+const mb=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' МБ':b?Math.max(1,Math.round(b/1024))+' КБ':'0 МБ';
 const fmtDate=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
-let rows=[],db=null,assets=null,canWrite=true,group='sector';
+const pl=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'файл':a>=2&&a<=4&&(b<12||b>14)?'файла':'файлов'};
+let rows=[],sb=null,me=null,isAdmin=false,group='sector',chan=null;
+
+function status(t,warn){$('status').textContent=t;$('status').className=warn?'warn':''}
+function show(view){for(const v of ['vAuth','vNoAccess','vApp'])$(v).hidden=v!==view}
 
 $('fCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('fltCat').innerHTML='<option value="">Все категории</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
 try{$('fAuthor').value=localStorage.getItem('mat-author')||'';$('fClient').value=localStorage.getItem('mat-client')||'';$('fSector').value=localStorage.getItem('mat-sector')||'';group=localStorage.getItem('mat-group')==='client'?'client':'sector'}catch(e){}
+
+/* ---------- auth ---------- */
+let mode='in';
+function setMode(m){mode=m;$('authTitle').textContent=m==='in'?'Вход':'Регистрация';$('authGo').textContent=m==='in'?'Войти':'Зарегистрироваться';
+  $('authSwitch').textContent=m==='in'?'Нет аккаунта? Зарегистрироваться':'Уже есть аккаунт? Войти';$('aPass').autocomplete=m==='in'?'current-password':'new-password';$('authMsg').textContent=''}
+$('authSwitch').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();const email=$('aEmail').value.trim().toLowerCase(),password=$('aPass').value;
+  const msg=$('authMsg');msg.className='hint';
+  if(!email||password.length<8){msg.textContent='Укажите email и пароль не короче 8 символов.';return}
+  $('authGo').disabled=true;msg.textContent=mode==='in'?'Вхожу…':'Создаю аккаунт…';
+  try{
+    if(mode==='in'){const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+    else{const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+      if(!data.session){msg.textContent='Мы отправили письмо на '+email+'. Подтвердите адрес по ссылке из письма, затем войдите.';setMode('in');$('authMsg').textContent='Мы отправили письмо на '+email+'. Подтвердите адрес по ссылке, затем войдите.'}}
+  }catch(err){msg.className='hint err';msg.textContent=authErr(err)}
+  $('authGo').disabled=false;
+});
+function authErr(e){const m=(e&&e.message)||'';
+  if(/Invalid login/i.test(m))return'Неверный email или пароль.';
+  if(/not confirmed/i.test(m))return'Email ещё не подтверждён: откройте ссылку из письма.';
+  if(/already registered/i.test(m))return'Такой аккаунт уже есть — войдите.';
+  if(/rate limit/i.test(m))return'Слишком много попыток. Попробуйте через несколько минут.';
+  return'Ошибка: '+m}
+for(const b of document.querySelectorAll('[data-out]'))b.addEventListener('click',()=>sb.auth.signOut());
+
+async function onSession(session){
+  if(!session){me=null;rows=[];if(chan){sb.removeChannel(chan);chan=null}show('vAuth');return}
+  if(me&&me.id===session.user.id)return;
+  me=session.user;for(const el of document.querySelectorAll('[data-me]'))el.textContent=me.email;
+  const{data:ok,error}=await sb.rpc('claim_first_admin');
+  if(error||!ok){show('vNoAccess');return}
+  show('vApp');
+  const{data:m}=await sb.from('members').select('email,is_admin').eq('email',me.email.toLowerCase()).maybeSingle();
+  isAdmin=!!(m&&m.is_admin);$('team').hidden=!isAdmin;if(isAdmin)loadMembers();
+  if(!$('fAuthor').value)$('fAuthor').value=me.email.split('@')[0];
+  await load();
+  chan=sb.channel('materials').on('postgres_changes',{event:'*',schema:'public',table:'materials'},()=>load()).subscribe();
+}
+
+/* ---------- data ---------- */
+async function load(){
+  const t=setTimeout(()=>status('База пока не отвечает…',true),10000);
+  const{data,error}=await sb.from('materials').select('*').order('created_at',{ascending:false}).limit(2000);
+  clearTimeout(t);
+  if(error){status('Ошибка загрузки: '+error.message,true);return}
+  rows=data.map(r=>({...r,name:String(r.name||'без названия'),cat:CATS.includes(r.cat)?r.cat:'Прочее',at:Date.parse(r.created_at)||0,size:+r.size||0}));
+  status(rows.length?`Обновлено в реальном времени · ${rows.length} шт.`:'База подключена.');render();
+}
 
 function render(){
   const q=$('q').value.trim().toLowerCase(),fc=$('fltCat').value,fcl=$('fltClient').value,fs=$('fltSector').value,s=$('sort').value;
   let v=rows.filter(r=>(!fc||r.cat===fc)&&(!fcl||(r.client||NOCL)===fcl)&&(!fs||(r.sector||NOSEC)===fs)&&(!q||[r.name,r.client,r.sector,r.author,r.note,r.cat].join(' ').toLowerCase().includes(q)));
   v.sort(s==='old'?(a,b)=>a.at-b.at:s==='name'?(a,b)=>a.name.localeCompare(b.name,'ru'):s==='size'?(a,b)=>b.size-a.size:(a,b)=>b.at-a.at);
-  if(!rows.length){$('list').innerHTML='<div class="empty"><b>Пока ни одного материала</b>Загрузите первый файл в форме выше — он сразу появится здесь у всей команды.</div>'}
-  else if(!v.length){$('list').innerHTML='<div class="empty"><b>Ничего не найдено</b>Измените запрос или сбросьте фильтры.</div>'}
-  else $('list').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Файл</th><th>Направление</th><th>Компания</th><th>Категория</th><th>Добавлен</th><th>Размер</th><th></th></tr></thead><tbody>${v.map(r=>`<tr data-id="${esc(r.id)}">
-   <td><span class="ext">${esc((r.name.split('.').pop()||'').toUpperCase().slice(0,5))}</span><a href="/_blob/${encodeURIComponent(r.asset)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.note?`<div class="sub">${esc(r.note)}</div>`:''}</td>
-   <td>${canWrite?`<input data-f="sector" data-id="${esc(r.id)}" list="sectors" value="${esc(r.sector)}" placeholder="—" aria-label="Направление">`:esc(r.sector||'—')}</td>
-   <td>${canWrite?`<input data-f="client" data-id="${esc(r.id)}" list="clients" value="${esc(r.client)}" placeholder="—" aria-label="Компания">`:esc(r.client||'—')}</td>
+  if(!rows.length)$('list').innerHTML='<div class="empty"><b>Пока ни одного материала</b>Загрузите первый файл в форме выше — он сразу появится здесь у всей команды.</div>';
+  else if(!v.length)$('list').innerHTML='<div class="empty"><b>Ничего не найдено</b>Измените запрос или сбросьте фильтры.</div>';
+  else $('list').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Файл</th><th>Направление</th><th>Компания</th><th>Категория</th><th>Добавлен</th><th>Размер</th><th></th></tr></thead><tbody>${v.map(r=>`<tr>
+   <td><span class="ext">${esc((r.name.split('.').pop()||'').toUpperCase().slice(0,5))}</span><a href="#" data-open="${esc(r.id)}">${esc(r.name)}</a>${r.note?`<div class="sub">${esc(r.note)}</div>`:''}</td>
+   <td><input data-f="sector" data-id="${esc(r.id)}" list="sectors" value="${esc(r.sector)}" placeholder="—" aria-label="Направление"></td>
+   <td><input data-f="client" data-id="${esc(r.id)}" list="clients" value="${esc(r.client)}" placeholder="—" aria-label="Компания"></td>
    <td><span class="tag">${esc(r.cat)}</span></td>
-   <td>${fmtDate(r.at)}<div class="sub">${esc(r.author||'')}</div></td>
+   <td>${fmtDate(r.at)}<div class="sub">${esc(r.author)}</div></td>
    <td>${mb(r.size)}</td>
-   <td>${canWrite?`<button class="del" data-del="${esc(r.id)}" aria-label="Удалить ${esc(r.name)}">Удалить</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+   <td><button class="del" data-del="${esc(r.id)}" aria-label="Удалить ${esc(r.name)}">Удалить</button></td></tr>`).join('')}</tbody></table></div>`;
   stats();gallery();filtLine();
 }
 function stats(){
-  $('sCount').textContent=rows.length;
-  $('sSize').textContent=mb(rows.reduce((a,r)=>a+(r.size||0),0)||0).replace('1 КБ','0 МБ');
+  $('sCount').textContent=rows.length;$('sSize').textContent=mb(rows.reduce((a,r)=>a+r.size,0));
   const wk=Date.now()-7*864e5;$('sWeek').textContent=rows.filter(r=>r.at>wk).length;
-  const by=CATS.map(c=>[c,rows.filter(r=>r.cat===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
-  const mx=Math.max(1,...by.map(x=>x[1]));
+  const by=CATS.map(c=>[c,rows.filter(r=>r.cat===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...by.map(x=>x[1]));
   $('bars').innerHTML=by.length?by.map(([c,n])=>`<div class="bar"><span>${c}</span><i style="width:${n/mx*100}%"></i><em>${n}</em></div>`).join(''):'<p class="hint">Здесь появится разбивка по категориям.</p>';
   const uniq=f=>[...new Set(rows.map(r=>r[f]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
   const cl=uniq('client'),sec=uniq('sector');
-  const opts=(id,all,list,none)=>{const keep=$(id).value,l=rows.some(r=>!r[id==='fltClient'?'client':'sector'])?[...list,none]:list;
+  const opts=(id,f,all,list,none)=>{const keep=$(id).value,l=rows.some(r=>!r[f])?[...list,none]:list;
     $(id).innerHTML=`<option value="">${all}</option>`+l.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');$(id).value=l.includes(keep)?keep:''};
-  opts('fltClient','Все компании',cl,NOCL);opts('fltSector','Все направления',sec,NOSEC);
+  opts('fltClient','client','Все компании',cl,NOCL);opts('fltSector','sector','Все направления',sec,NOSEC);
   $('clients').innerHTML=cl.map(c=>`<option value="${esc(c)}">`).join('');
   $('sectors').innerHTML=[...new Set([...SECTORS,...sec])].map(c=>`<option value="${esc(c)}">`).join('');
 }
@@ -202,49 +308,42 @@ function gallery(){
   let g=[...m].sort((a,b)=>(a[0]===none)-(b[0]===none)||b[1].length-a[1].length||a[0].localeCompare(b[0],'ru'));
   if(group==='sector'&&!rows.length)g=SECTORS.slice(0,3).map(s=>[s,[]]);
   const other=group==='sector'?'client':'sector';
-  $('gal').innerHTML=g.length?g.map(([k,l],i)=>{l=[...l].sort((a,b)=>b.at-a.at);const sub=[...new Set(l.map(r=>r[other]).filter(Boolean))];
+  $('gal').innerHTML=g.map(([k,l],i)=>{l=[...l].sort((a,b)=>b.at-a.at);const sub=[...new Set(l.map(r=>r[other]).filter(Boolean))];
     return `<button class="tile${flt===k?' on':''}" data-g="${esc(k)}" style="--c:${k===none?'#8a9893':PAL[i%PAL.length]}" aria-pressed="${flt===k}">
     <h3>${esc(k)}</h3><span class="n">${l.length?`${l.length} ${pl(l.length)} · ${mb(l.reduce((a,r)=>a+r.size,0))} · ${fmtDate(l[0].at)}`:'пока пусто'}</span>
     ${sub.length?`<div class="chips">${sub.slice(0,4).map(c=>`<span>${esc(c)}</span>`).join('')}${sub.length>4?`<span>+${sub.length-4}</span>`:''}</div>`:'<div></div>'}
-    <ul>${l.slice(0,3).map(r=>`<li>${esc(r.name)}</li>`).join('')}</ul></button>`}).join(''):'';
+    <ul>${l.slice(0,3).map(r=>`<li>${esc(r.name)}</li>`).join('')}</ul></button>`}).join('');
 }
-const pl=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'файл':a>=2&&a<=4&&(b<12||b>14)?'файла':'файлов'};
 function filtLine(){
   const f=[['fltSector','Направление'],['fltClient','Компания'],['fltCat','Категория']].filter(([id])=>$(id).value);
   $('filt').innerHTML=f.length?'Показано: '+f.map(([id,l])=>`<b>${l}: ${esc($(id).value)}</b>`).join(' · ')+' <button type="button" class="ghost" id="reset">Сбросить</button>':'';
 }
+['q','fltCat','fltClient','fltSector','sort'].forEach(id=>$(id).addEventListener('input',render));
 $('gal').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;const id=group==='sector'?'fltSector':'fltClient';
   $(id).value=$(id).value===t.dataset.g?'':t.dataset.g;render();if($(id).value)$('q').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 $('filt').addEventListener('click',e=>{if(e.target.id==='reset'){['fltSector','fltClient','fltCat'].forEach(id=>$(id).value='');$('q').value='';render()}});
 const setGroup=g=>{group=g;try{localStorage.setItem('mat-group',g)}catch(e){}gallery()};
 $('bySector').addEventListener('click',()=>setGroup('sector'));$('byClient').addEventListener('click',()=>setGroup('client'));
-$('list').addEventListener('change',async e=>{const f=e.target.dataset.f,id=e.target.dataset.id;if(!f||!id||!db)return;
-  try{await db.collection('materials').doc(id).update({[f]:e.target.value.trim()})}catch(err){status('Не удалось сохранить: '+(err.message||err.code),true)}});
-$('fltCat').innerHTML='<option value="">Все категории</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
-['q','fltCat','fltClient','fltSector','sort'].forEach(id=>$(id).addEventListener('input',render));
-render();
 
-function status(t,warn){$('status').textContent=t;$('status').className=warn?'warn':''}
-
+/* ---------- upload / edit / open / delete ---------- */
 async function upload(files){
-  if(!assets||!db){status('Загрузка недоступна: у вас нет прав на добавление файлов на этой странице.',true);return}
   const client=$('fClient').value.trim(),sector=$('fSector').value.trim(),cat=$('fCat').value,author=$('fAuthor').value.trim(),note=$('fNote').value.trim();
   try{localStorage.setItem('mat-author',author);localStorage.setItem('mat-client',client);localStorage.setItem('mat-sector',sector)}catch(e){}
   for(const f of files){
-    const el=document.createElement('div');el.className='q';
-    const b=document.createElement('b');b.textContent=f.name;const s=document.createElement('span');s.textContent='загружаю…';
+    const el=document.createElement('div');el.className='q';const b=document.createElement('b');b.textContent=f.name;const s=document.createElement('span');s.textContent='загружаю…';
     el.append(b,s);$('queue').prepend(el);
     try{
-      if(f.size>32*1048576)throw{message:'больше 32 МБ'};
-      const a=await assets.upload(f);
-      await db.collection('materials').doc().set({name:f.name,asset:a.id,size:a.sizeBytes||f.size,type:a.contentType||f.type,client,sector,cat,author,note,at:Date.now()});
+      if(f.size>MAXB)throw new Error('файл больше 50 МБ');
+      const ext=(f.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase();
+      const path=`${crypto.randomUUID()}${ext}`;
+      const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});
+      if(up.error)throw up.error;
+      const ins=await sb.from('materials').insert({name:f.name,path,size:f.size,type:f.type||'',client,sector,cat,author,note,uploaded_by:me.id});
+      if(ins.error){await sb.storage.from(BUCKET).remove([path]);throw ins.error}
       el.classList.add('ok');s.textContent='готово';
-    }catch(e){
-      el.classList.add('err');
-      s.textContent=e&&e.code==='unsupported_type'?(e.message||'формат не поддерживается'):e&&e.code==='quota_exceeded'?'хранилище заполнено':'ошибка: '+((e&&e.message)||'не удалось');
-    }
+    }catch(e){el.classList.add('err');s.textContent='ошибка: '+((e&&e.message)||'не удалось')}
   }
-  $('fNote').value='';
+  $('fNote').value='';load();
 }
 $('pickBtn').addEventListener('click',()=>$('pick').click());
 $('pick').addEventListener('change',e=>{upload([...e.target.files]);e.target.value=''});
@@ -254,29 +353,45 @@ const drop=$('drop');
 drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])});
 drop.addEventListener('submit',e=>e.preventDefault());
 
+$('list').addEventListener('change',async e=>{const f=e.target.dataset.f,id=e.target.dataset.id;if(!f||!id)return;
+  const{error}=await sb.from('materials').update({[f]:e.target.value.trim()}).eq('id',id);if(error)status('Не удалось сохранить: '+error.message,true)});
 let pending=null;
 $('list').addEventListener('click',async e=>{
+  const open=e.target.dataset&&e.target.dataset.open;
+  if(open){e.preventDefault();const r=rows.find(x=>x.id===open);if(!r)return;
+    const w=window.open('about:blank','_blank');
+    const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(r.path,3600,{download:false});
+    if(error){if(w)w.close();status('Не удалось открыть файл: '+error.message,true);return}
+    if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl;return}
   const id=e.target.dataset&&e.target.dataset.del;if(!id)return;
   if(pending!==id){pending=id;e.target.textContent='Точно удалить?';setTimeout(()=>{if(pending===id){pending=null;render()}},4000);return}
-  pending=null;const r=rows.find(x=>x.id===id);
-  e.target.disabled=true;e.target.textContent='Удаляю…';
-  try{await db.collection('materials').doc(id).delete();if(r&&assets)assets.delete(r.asset).catch(()=>{})}
-  catch(err){status('Не удалось удалить: '+(err.message||err.code),true);render()}
+  pending=null;const r=rows.find(x=>x.id===id);e.target.disabled=true;e.target.textContent='Удаляю…';
+  const{error}=await sb.from('materials').delete().eq('id',id);
+  if(error){status('Не удалось удалить: '+error.message,true);render();return}
+  if(r)await sb.storage.from(BUCKET).remove([r.path]);load();
 });
 
-(async()=>{
-  if(!window.claude){status('Хранилище недоступно в этом просмотре.',true);return}
-  db=await claude.use('db');
-  if(!db){status('Войдите в аккаунт, чтобы видеть материалы команды.',true);return}
-  claude.use('assets').then(a=>{assets=a;if(!a){$('hint').textContent='У вас доступ только на просмотр: загружать файлы могут участники с правами Contributor и выше.';$('pickBtn').disabled=true}});
-  claude.use('user').then(async u=>{if(u&&u.can){try{const w=await u.can('data.write');if(w===false){canWrite=false;render()}}catch(e){}}}).catch(()=>{});
-  const t=setTimeout(()=>status(rows.length?'Не удаётся связаться с хранилищем — данные могут быть устаревшими.':'Хранилище пока не отвечает…',true),10000);
-  db.collection('materials').onSnapshot(snap=>{
-    rows=snap.docs.map(d=>({id:d.id,...d.data()})).map(r=>({...r,name:String(r.name||'без названия'),cat:CATS.includes(r.cat)?r.cat:'Прочее',client:String(r.client||''),sector:String(r.sector||''),author:String(r.author||''),note:String(r.note||''),size:+r.size||0,at:+r.at||0}));
-    if(!snap.metadata.fromCache){clearTimeout(t);status(rows.length?`Обновлено в реальном времени · ${rows.length} шт.`:'Хранилище подключено.')}
-    render();
-  },err=>{clearTimeout(t);status('Ошибка хранилища: '+(err.message||err.code),true)});
-})();
+/* ---------- team (admins) ---------- */
+async function loadMembers(){
+  const{data,error}=await sb.from('members').select('email,is_admin,added_at').order('added_at');
+  if(error){$('mList').textContent='Не удалось загрузить список.';return}
+  $('mList').innerHTML=data.map(m=>`<li><span>${esc(m.email)}${m.is_admin?' <span class="tag">администратор</span>':''}</span>${m.email===me.email.toLowerCase()?'':`<button class="del" data-rm="${esc(m.email)}">Убрать</button>`}</li>`).join('');
+}
+$('mForm').addEventListener('submit',async e=>{e.preventDefault();
+  const emails=$('mEmail').value.split(/[\s,;]+/).map(s=>s.trim().toLowerCase()).filter(s=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
+  if(!emails.length){$('mMsg').textContent='Введите один или несколько email.';return}
+  const{error}=await sb.from('members').upsert(emails.map(email=>({email,is_admin:$('mAdmin').checked})),{onConflict:'email'});
+  $('mMsg').textContent=error?'Ошибка: '+error.message:`Добавлено: ${emails.length}. Коллеги могут зарегистрироваться на этой странице с этим email.`;
+  if(!error){$('mEmail').value='';$('mAdmin').checked=false;loadMembers()}});
+$('mList').addEventListener('click',async e=>{const em=e.target.dataset&&e.target.dataset.rm;if(!em)return;
+  const{error}=await sb.from('members').delete().eq('email',em);if(error)$('mMsg').textContent='Ошибка: '+error.message;loadMembers()});
+
+/* ---------- start ---------- */
+if(!window.supabase){show('vAuth');$('authMsg').textContent='Не удалось загрузить библиотеку. Проверьте интернет и обновите страницу.'}
+else{
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((_ev,session)=>{setTimeout(()=>onSession(session),0)});
+}
 }
 </script>
 </body>
